@@ -3,12 +3,14 @@
     <div class="row items-start justify-between q-mb-sm">
       <div>
         <div class="text-subtitle1 text-weight-bold leading-tight">Checkers Master Pro</div>
+
         <div class="text-caption text-grey-4" role="status" aria-live="polite">
           {{ statusMessage }}
         </div>
       </div>
 
       <div class="row items-center q-gutter-xs">
+        <!-- Áudio -->
         <q-btn
           round
           dense
@@ -18,8 +20,11 @@
           :aria-label="isMuted ? 'Unmute sound' : 'Mute sound'"
           :aria-pressed="isMuted"
           size="sm"
+          :disable="isGamePaused"
           @click="emit('toggle-mute')"
         />
+
+        <!-- Novo jogo -->
         <q-btn
           unelevated
           dense
@@ -28,9 +33,11 @@
           icon="play_arrow"
           label="Novo Jogo"
           size="sm"
-          :disable="isAiThinking"
+          :disable="isAiThinking || isGamePaused"
           @click="emit('reset')"
         />
+
+        <!-- Desfazer -->
         <q-btn
           round
           dense
@@ -39,12 +46,13 @@
           icon="undo"
           aria-label="Undo move"
           size="sm"
-          :disable="!canUndo"
+          :disable="!canUndo || isGamePaused"
           @click="emit('undo')"
         />
       </div>
     </div>
 
+    <!-- Modos de jogo -->
     <div class="row q-col-gutter-xs q-mb-xs">
       <div class="col-6">
         <q-btn
@@ -53,10 +61,11 @@
           class="full-width gc-pill-btn"
           :class="{ 'gc-pill-btn--active': mode === 'pvp' }"
           label="PvP (2 Jogadores)"
-          :disable="isAiThinking"
+          :disable="isAiThinking || isGamePaused"
           @click="emit('select-mode', 'pvp', 'easy')"
         />
       </div>
+
       <div class="col-6">
         <q-btn
           unelevated
@@ -64,12 +73,13 @@
           class="full-width gc-pill-btn"
           :class="{ 'gc-pill-btn--active': mode !== 'pvp' }"
           label="Contra IA"
-          :disable="isAiThinking"
+          :disable="isAiThinking || isGamePaused"
           @click="emit('select-mode', 'pc-easy', 'easy')"
         />
       </div>
     </div>
 
+    <!-- Dificuldade -->
     <div class="row q-col-gutter-xs q-mb-sm">
       <div class="col-6">
         <q-btn
@@ -79,10 +89,11 @@
           class="full-width gc-pill-btn"
           :class="{ 'gc-pill-btn--active': mode === 'pc-easy' }"
           label="Easy AI"
-          :disable="isAiThinking"
+          :disable="isAiThinking || isGamePaused"
           @click="emit('select-mode', 'pc-easy', 'easy')"
         />
       </div>
+
       <div class="col-6">
         <q-btn
           unelevated
@@ -91,26 +102,38 @@
           class="full-width gc-pill-btn"
           :class="{ 'gc-pill-btn--active': mode === 'pc-hard' }"
           label="Hard AI"
-          :disable="isAiThinking"
+          :disable="isAiThinking || isGamePaused"
           @click="emit('select-mode', 'pc-hard', 'hard')"
         />
       </div>
     </div>
 
+    <!-- Placar -->
     <div class="gc-score-strip">
       <div class="text-center">
         <span class="gc-dot gc-dot--red" />
         <span>Red (P1)</span>
-        <strong class="q-ml-xs text-amber-3">{{ counts.red }}</strong>
+
+        <strong class="q-ml-xs text-amber-3">
+          {{ counts.red }}
+        </strong>
       </div>
+
       <div class="text-center gc-score-strip__mid">
         <span class="gc-dot gc-dot--yellow" />
         <span>Yellow (AI)</span>
-        <strong class="q-ml-xs text-amber-3">{{ counts.yellow }}</strong>
+
+        <strong class="q-ml-xs text-amber-3">
+          {{ counts.yellow }}
+        </strong>
       </div>
+
       <div class="text-center">
         <span>Moves</span>
-        <strong class="q-ml-xs text-amber-3">{{ movesCount }}</strong>
+
+        <strong class="q-ml-xs text-amber-3">
+          {{ movesCount }}
+        </strong>
       </div>
     </div>
   </div>
@@ -119,18 +142,27 @@
 <script setup lang="ts">
 import type { DifficultyLevel, GameMode, PieceCounts } from '../types/checkers.types';
 
-defineProps<{
-  mode: GameMode;
-  statusMessage: string;
-  counts: PieceCounts;
-  movesCount: number;
-  canUndo: boolean;
-  isAiThinking: boolean;
-  isMuted: boolean;
-}>();
+withDefaults(
+  defineProps<{
+    mode: GameMode;
+    statusMessage: string;
+    counts: PieceCounts;
+    movesCount: number;
+    canUndo: boolean;
+    isAiThinking: boolean;
+    isMuted: boolean;
+
+    // Bloqueia os controles durante anúncios.
+    isGamePaused?: boolean;
+  }>(),
+  {
+    isGamePaused: false,
+  },
+);
 
 const emit = defineEmits<{
   'select-mode': [mode: GameMode, difficulty: DifficultyLevel];
+
   'toggle-mute': [];
   undo: [];
   reset: [];
