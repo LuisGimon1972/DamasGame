@@ -4,23 +4,24 @@
     persistent
     backdrop-filter="blur(4px)"
     @update:model-value="handleUpdateModelValue"
+    @show="handleDialogShow"
   >
     <q-card class="gc-modal-card text-white">
       <canvas ref="confettiCanvas" class="gc-confetti-canvas" aria-hidden="true" />
 
-      <q-card-section class="row items-center q-pa-lg q-pb-md relative-position">
+      <q-card-section class="row items-center no-wrap q-pa-md q-pb-sm relative-position gc-layer">
         <div
-          class="gc-trophy-badge q-mr-md"
+          class="gc-trophy-badge q-mr-md shrink-0"
           :class="isRedWinner ? 'gc-trophy-badge--red' : 'gc-trophy-badge--yellow'"
         >
-          <q-icon name="emoji_events" size="38px" :color="isRedWinner ? 'red-2' : 'amber-1'" />
+          <q-icon name="emoji_events" size="34px" :color="isRedWinner ? 'red-2' : 'amber-1'" />
         </div>
-        <div>
+        <div class="min-w-0">
           <div class="gc-modal-eyebrow">Game Over</div>
           <div class="gc-modal-title text-weight-bold">
             {{ isRedWinner ? 'Red Wins!' : 'Yellow Wins!' }}
           </div>
-          <div class="text-subtitle2 text-grey-3">
+          <div class="gc-modal-subtitle">
             {{
               result?.reason === 'no-pieces'
                 ? 'All opponent discs captured.'
@@ -30,16 +31,16 @@
         </div>
       </q-card-section>
 
-      <q-separator class="gc-divider" />
+      <q-separator class="gc-divider relative-position gc-layer" />
 
-      <q-card-section class="q-pa-lg q-gutter-md relative-position">
+      <q-card-section class="q-pa-md gc-stats-section relative-position gc-layer">
         <div class="gc-stat-row">
-          <span class="text-grey-4">Mode</span>
-          <strong>{{ result ? MODE_LABELS[result.mode] : '-' }}</strong>
+          <span class="gc-stat-label">Mode</span>
+          <strong class="gc-stat-value">{{ result ? MODE_LABELS[result.mode] : '-' }}</strong>
         </div>
         <div class="gc-stat-row">
-          <span class="text-grey-4">Remaining discs</span>
-          <strong>
+          <span class="gc-stat-label">Remaining discs</span>
+          <strong class="gc-stat-value gc-discs-summary">
             <span class="gc-dot gc-dot--red" aria-hidden="true" />Red {{ result?.counts.red ?? 0 }}
             <span class="q-mx-xs text-grey-5" aria-hidden="true">·</span>
             <span class="gc-dot gc-dot--yellow" aria-hidden="true" />Yellow
@@ -47,25 +48,22 @@
           </strong>
         </div>
         <div class="gc-stat-row">
-          <span class="text-grey-4">Total moves</span>
-          <strong>{{ result?.movesCount ?? 0 }}</strong>
+          <span class="gc-stat-label">Total moves</span>
+          <strong class="gc-stat-value">{{ result?.movesCount ?? 0 }}</strong>
         </div>
       </q-card-section>
 
-      <q-card-actions align="right" class="q-px-lg q-pb-lg q-pt-xs q-gutter-sm relative-position">
-        <q-btn
-          unelevated
-          no-caps
-          label="Close"
-          class="gc-pill-btn q-px-lg q-py-xs"
-          @click="handleClose"
-        />
+      <q-card-actions
+        align="right"
+        class="q-px-md q-pb-md q-pt-none q-gutter-sm relative-position gc-layer"
+      >
+        <q-btn unelevated no-caps label="Close" class="gc-pill-btn q-px-md" @click="handleClose" />
         <q-btn
           unelevated
           no-caps
           label="Play Again"
           icon="play_arrow"
-          class="gc-pill-btn gc-pill-btn--active q-px-xl q-py-xs"
+          class="gc-pill-btn gc-pill-btn--active q-px-lg"
           @click="handleRematch"
         />
       </q-card-actions>
@@ -133,8 +131,8 @@ async function startConfetti(): Promise<void> {
   const canvas = confettiCanvas.value;
   if (!canvas) return;
 
-  const width = canvas.parentElement?.clientWidth ?? 580;
-  const height = canvas.parentElement?.clientHeight ?? 380;
+  const width = canvas.parentElement?.clientWidth ?? 420;
+  const height = canvas.parentElement?.clientHeight ?? 300;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
   canvas.width = Math.floor(width * dpr);
@@ -144,7 +142,7 @@ async function startConfetti(): Promise<void> {
   if (!ctx) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const particles: ConfettiParticle[] = Array.from({ length: 90 }, () => ({
+  const particles: ConfettiParticle[] = Array.from({ length: 80 }, () => ({
     x: width * (0.12 + Math.random() * 0.76),
     y: -16 - Math.random() * 80,
     vx: (Math.random() - 0.5) * 6.2,
@@ -195,6 +193,12 @@ async function startConfetti(): Promise<void> {
   rafId = window.requestAnimationFrame(tick);
 }
 
+function handleDialogShow(): void {
+  if (props.modelValue && props.result) {
+    void startConfetti();
+  }
+}
+
 watch(
   () => [props.modelValue, props.result] as const,
   ([open, result]) => {
@@ -204,7 +208,7 @@ watch(
       stopConfetti();
     }
   },
-  { immediate: true },
+  { flush: 'post' },
 );
 
 function handleUpdateModelValue(value: boolean): void {
@@ -212,6 +216,7 @@ function handleUpdateModelValue(value: boolean): void {
 }
 
 function handleClose(): void {
+  stopConfetti();
   emit('update:modelValue', false);
 }
 
@@ -224,3 +229,136 @@ onBeforeUnmount(() => {
   stopConfetti();
 });
 </script>
+
+<style scoped>
+.gc-modal-card {
+  position: relative;
+  overflow: hidden;
+  width: min(92vw, 440px);
+  max-height: 88dvh;
+  background: linear-gradient(180deg, #13213d 0%, #09101f 100%) !important;
+  border: 1px solid rgba(245, 166, 35, 0.65);
+  border-radius: 16px;
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.82),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #f8fafc !important;
+}
+
+.gc-confetti-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.gc-layer {
+  z-index: 1;
+}
+
+.gc-trophy-badge {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.gc-trophy-badge--red {
+  background: radial-gradient(circle at 35% 30%, #ef4444 0%, #7f1d1d 100%);
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.45);
+}
+
+.gc-trophy-badge--yellow {
+  background: radial-gradient(circle at 35% 30%, #f59e0b 0%, #78350f 100%);
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.45);
+}
+
+.gc-modal-eyebrow {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #fbbf24;
+  font-weight: 700;
+}
+
+.gc-modal-title {
+  font-size: 1.3rem;
+  line-height: 1.15;
+  color: #ffffff;
+}
+
+.gc-modal-subtitle {
+  font-size: 0.84rem;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+
+.gc-divider {
+  background: rgba(148, 163, 184, 0.2);
+}
+
+.gc-stats-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gc-stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.9rem;
+}
+
+.gc-stat-label {
+  color: #94a3b8;
+}
+
+.gc-stat-value {
+  color: #f8fafc;
+  text-align: right;
+}
+
+.gc-discs-summary {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.gc-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 5px;
+}
+
+.gc-dot--red {
+  background: radial-gradient(circle at 32% 28%, #ff9e9e 0%, #ef4444 45%, #991b1b 100%);
+}
+
+.gc-dot--yellow {
+  background: radial-gradient(circle at 32% 28%, #fef08a 0%, #facc15 48%, #b45309 100%);
+}
+
+.gc-pill-btn {
+  border-radius: 999px !important;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: rgba(19, 29, 49, 0.92) !important;
+  color: #e2e8f0 !important;
+  font-weight: 600;
+}
+
+.gc-pill-btn--active {
+  background: linear-gradient(180deg, #ffc93c 0%, #f59e0b 65%, #d97706 100%) !important;
+  color: #0f172a !important;
+  border-color: rgba(254, 240, 138, 0.85) !important;
+}
+</style>
