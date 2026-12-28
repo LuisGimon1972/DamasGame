@@ -119,35 +119,78 @@ const cells = computed(() => {
 
 <style scoped>
 .checkers-page {
-  min-height: 100dvh;
-  padding: clamp(8px, 1.4vh, 20px) clamp(12px, 2vw, 28px);
+  height: 100%;
+  max-height: 100%;
+  padding: 4px 6px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .checkers-shell {
-  --stage-width: min(94vw, 620px, calc(100dvh - 150px));
-  width: var(--stage-width);
+  width: 100%;
+  max-width: 860px;
+  height: 100%;
+  margin: 0 auto;
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  gap: 4px;
 }
 
-.checkers-shell > :first-child {
+.checkers-hud {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+.checkers-board-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  container-type: size;
+}
+
+.checkers-board-wrap :deep(> *) {
+  width: min(96cqi, 96cqb);
+  height: min(96cqi, 96cqb);
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 1 / 1;
+}
+
+@supports not (container-type: size) {
+  .checkers-board-wrap :deep(> *) {
+    width: auto;
+    height: min(96%, 96vw);
+    max-width: 100%;
+    max-height: 100%;
+    aspect-ratio: 1 / 1;
+  }
 }
 
 @media (max-height: 620px) {
   .checkers-page {
-    padding: 6px 10px;
+    padding: 4px 8px;
   }
 
   .checkers-shell {
-    --stage-width: min(96vw, 520px, calc(100dvh - 110px));
+    width: min(94vw, 560px);
+    gap: 4px;
   }
 }
 
-@media (min-width: 1280px) and (min-height: 740px) {
+@media (min-width: 1280px) and (min-height: 700px) {
   .checkers-shell {
-    --stage-width: min(92vw, 720px, calc(100dvh - 165px));
+    width: min(90vw, 720px);
   }
 }
 
@@ -155,8 +198,8 @@ const cells = computed(() => {
   width: 100%;
   height: 100%;
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  grid-template-rows: repeat(8, 1fr);
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
   border-radius: 10px;
   overflow: hidden;
   border: 2px solid rgba(191, 219, 254, 0.2);
@@ -246,7 +289,6 @@ const cells = computed(() => {
     box-shadow 0.14s ease;
 }
 
-/* Reflexo oval superior-esquerdo */
 .gc-disc::before {
   content: '';
   position: absolute;
@@ -266,7 +308,6 @@ const cells = computed(() => {
   z-index: 2;
 }
 
-/* Ponto especular secundário */
 .gc-disc::after {
   content: '';
   position: absolute;
@@ -291,7 +332,6 @@ const cells = computed(() => {
   z-index: 1;
 }
 
-/* Vermelho (P1) */
 .gc-disc--red {
   background: radial-gradient(
     circle at 38% 30%,
@@ -318,7 +358,6 @@ const cells = computed(() => {
     inset 0 -3px 6px rgba(40, 0, 0, 0.55);
 }
 
-/* Amarelo (IA) */
 .gc-disc--yellow {
   background: radial-gradient(
     circle at 38% 30%,
@@ -345,7 +384,6 @@ const cells = computed(() => {
     inset 0 -3px 6px rgba(92, 48, 2, 0.45);
 }
 
-/* Damas */
 .gc-disc--king {
   transform: scale(1.04);
 }

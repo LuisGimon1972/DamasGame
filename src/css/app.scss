@@ -1,1 +1,29 @@
-// app global css in SCSS form
+html,
+body,
+#q-app {
+  height: 100%;
+  min-height: 100dvh;
+  margin: 0;
+  background: #060913;
+}
+
+.q-layout,
+.q-layout--standard {
+  min-height: 0 !important;
+  height: 100dvh;
+}
+
+.q-page-container {
+  height: 100%;
+  min-height: 0;
+}
+
+/* Só trava a tela inteira quando o jogo estiver em modo embed/iframe */
+.gc-layout--embed,
+.gc-layout--embed .q-page-container,
+.gc-layout--embed .q-page {
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}

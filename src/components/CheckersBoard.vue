@@ -1,5 +1,5 @@
 <template>
-  <div class="board-frame" :style="{ background: GRID_CONNECT_THEME.frameGradient }">
+  <div class="board-frame" :style="{ background: CHECKERS_THEME.frameGradient }">
     <div class="board-grid" role="grid" aria-label="Checkers board">
       <button
         v-for="cell in cells"
@@ -29,12 +29,7 @@
           ]"
         >
           <span class="gc-disc__ring">
-            <q-icon
-              v-if="cell.isKing"
-              name="workspace_premium"
-              size="18px"
-              class="gc-disc__crown"
-            />
+            <q-icon v-if="cell.isKing" name="workspace_premium" class="gc-disc__crown" />
           </span>
         </span>
       </button>
@@ -44,7 +39,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { BOARD_CELL_COUNT, BOARD_SIZE, GRID_CONNECT_THEME } from '../config/checkers.config';
+import { BOARD_CELL_COUNT, BOARD_SIZE, CHECKERS_THEME } from '../config/checkers.config';
 import { fromIndex, getPieceOwner, isKing, isPlayableSquare } from '../engine/checkersEngine';
 import type { BoardCoord, PieceCode } from '../types/checkers.types';
 
@@ -72,7 +67,7 @@ const cells = computed(() => {
     const { x, y } = fromIndex(index);
     const piece: PieceCode = props.board[index] ?? 0;
     const owner = getPieceOwner(piece);
-    const isRed = owner === 1; // 1 = Red (Player 1 / bottom -> up), 2 = Yellow (AI / top -> down)
+    const isRed = owner === 1;
     const isKingPiece = piece !== 0 && isKing(piece);
 
     const isDark = isPlayableSquare(x, y);
@@ -126,12 +121,12 @@ function onCellClick(index: number): void {
 
 <style scoped>
 .board-frame {
-  --board-size: min(100%, 66dvh);
+  --board-size: min(100%, 74dvh, calc(100dvh - 148px));
   width: var(--board-size);
   max-width: 100%;
   aspect-ratio: 1 / 1;
   margin: 0 auto;
-  padding: clamp(8px, 1.2vw, 14px);
+  padding: clamp(5px, 0.8vw, 10px);
   border-radius: 16px;
   border: 1px solid rgba(96, 165, 250, 0.35);
   box-shadow:
@@ -145,8 +140,8 @@ function onCellClick(index: number): void {
   width: 100%;
   height: 100%;
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  grid-template-rows: repeat(8, 1fr);
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
   border-radius: 10px;
   overflow: hidden;
   border: 2px solid rgba(191, 219, 254, 0.2);
@@ -155,14 +150,14 @@ function onCellClick(index: number): void {
 
 @media (max-height: 680px) {
   .board-frame {
-    --board-size: min(100%, calc(100dvh - 190px));
-    padding: 8px;
+    --board-size: min(100%, calc(100dvh - 122px));
+    padding: 5px;
   }
 }
 
-@media (min-width: 1280px) and (min-height: 760px) {
+@media (min-width: 1280px) and (min-height: 700px) {
   .board-frame {
-    --board-size: min(100%, calc(100dvh - 150px));
+    --board-size: min(100%, calc(100dvh - 156px));
   }
 }
 
@@ -268,7 +263,6 @@ function onCellClick(index: number): void {
   z-index: 2;
 }
 
-/* Ponto especular secundário */
 .gc-disc::after {
   content: '';
   position: absolute;
@@ -365,6 +359,7 @@ function onCellClick(index: number): void {
 
 .gc-disc__crown {
   color: #ffffff;
+  font-size: clamp(11px, 2.2vw, 18px);
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
 }
 </style>

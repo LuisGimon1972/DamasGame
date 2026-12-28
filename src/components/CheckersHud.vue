@@ -1,16 +1,14 @@
 <template>
-  <div class="gc-shell-card q-pa-md text-white">
-    <div class="row items-start justify-between q-mb-sm">
-      <div>
-        <div class="text-subtitle1 text-weight-bold leading-tight">Checkers Master Pro</div>
-
-        <div class="text-caption text-grey-4" role="status" aria-live="polite">
+  <div class="gc-shell-card text-white">
+    <div class="gc-top-row">
+      <div class="gc-title-wrap">
+        <div class="gc-title">Checkers Master Pro</div>
+        <div class="gc-status text-grey-4" role="status" aria-live="polite">
           {{ statusMessage }}
         </div>
       </div>
 
-      <div class="row items-center q-gutter-xs">
-        <!-- Áudio -->
+      <div class="gc-actions">
         <q-btn
           round
           dense
@@ -19,25 +17,21 @@
           :icon="isMuted ? 'volume_off' : 'volume_up'"
           :aria-label="isMuted ? 'Unmute sound' : 'Mute sound'"
           :aria-pressed="isMuted"
-          size="sm"
           :disable="isGamePaused"
           @click="emit('toggle-mute')"
         />
 
-        <!-- Novo jogo -->
         <q-btn
           unelevated
           dense
           no-caps
-          class="gc-pill-btn gc-pill-btn--active q-px-md"
+          class="gc-pill-btn gc-pill-btn--active gc-new-btn"
           icon="play_arrow"
-          label="Novo Jogo"
-          size="sm"
+          label="New"
           :disable="isAiThinking || isGamePaused"
           @click="emit('reset')"
         />
 
-        <!-- Desfazer -->
         <q-btn
           round
           dense
@@ -45,95 +39,76 @@
           class="gc-icon-btn"
           icon="undo"
           aria-label="Undo move"
-          size="sm"
           :disable="!canUndo || isGamePaused"
           @click="emit('undo')"
         />
       </div>
     </div>
 
-    <!-- Modos de jogo -->
-    <div class="row q-col-gutter-xs q-mb-xs">
-      <div class="col-6">
-        <q-btn
-          unelevated
-          no-caps
-          class="full-width gc-pill-btn"
-          :class="{ 'gc-pill-btn--active': mode === 'pvp' }"
-          label="PvP (2 Jogadores)"
-          :disable="isAiThinking || isGamePaused"
-          @click="emit('select-mode', 'pvp', 'easy')"
-        />
-      </div>
+    <!-- Modos e dificuldade numa grelha compacta -->
+    <div class="gc-modes-grid">
+      <q-btn
+        unelevated
+        dense
+        no-caps
+        class="gc-pill-btn gc-mode-btn"
+        :class="{ 'gc-pill-btn--active': mode === 'pvp' }"
+        label="PvP"
+        :disable="isAiThinking || isGamePaused"
+        @click="emit('select-mode', 'pvp', 'easy')"
+      />
 
-      <div class="col-6">
-        <q-btn
-          unelevated
-          no-caps
-          class="full-width gc-pill-btn"
-          :class="{ 'gc-pill-btn--active': mode !== 'pvp' }"
-          label="Contra IA"
-          :disable="isAiThinking || isGamePaused"
-          @click="emit('select-mode', 'pc-easy', 'easy')"
-        />
-      </div>
-    </div>
+      <q-btn
+        unelevated
+        dense
+        no-caps
+        class="gc-pill-btn gc-mode-btn"
+        :class="{ 'gc-pill-btn--active': mode !== 'pvp' }"
+        label="vs AI"
+        :disable="isAiThinking || isGamePaused"
+        @click="emit('select-mode', 'pc-easy', 'easy')"
+      />
 
-    <!-- Dificuldade -->
-    <div class="row q-col-gutter-xs q-mb-sm">
-      <div class="col-6">
-        <q-btn
-          unelevated
-          dense
-          no-caps
-          class="full-width gc-pill-btn"
-          :class="{ 'gc-pill-btn--active': mode === 'pc-easy' }"
-          label="Easy AI"
-          :disable="isAiThinking || isGamePaused"
-          @click="emit('select-mode', 'pc-easy', 'easy')"
-        />
-      </div>
+      <q-btn
+        unelevated
+        dense
+        no-caps
+        class="gc-pill-btn gc-mode-btn"
+        :class="{ 'gc-pill-btn--active': mode === 'pc-easy' }"
+        label="Easy"
+        :disable="isAiThinking || isGamePaused"
+        @click="emit('select-mode', 'pc-easy', 'easy')"
+      />
 
-      <div class="col-6">
-        <q-btn
-          unelevated
-          dense
-          no-caps
-          class="full-width gc-pill-btn"
-          :class="{ 'gc-pill-btn--active': mode === 'pc-hard' }"
-          label="Hard AI"
-          :disable="isAiThinking || isGamePaused"
-          @click="emit('select-mode', 'pc-hard', 'hard')"
-        />
-      </div>
+      <q-btn
+        unelevated
+        dense
+        no-caps
+        class="gc-pill-btn gc-mode-btn"
+        :class="{ 'gc-pill-btn--active': mode === 'pc-hard' }"
+        label="Hard"
+        :disable="isAiThinking || isGamePaused"
+        @click="emit('select-mode', 'pc-hard', 'hard')"
+      />
     </div>
 
     <!-- Placar -->
     <div class="gc-score-strip">
-      <div class="text-center">
-        <span class="gc-dot gc-dot--red" />
-        <span>Red (P1)</span>
-
-        <strong class="q-ml-xs text-amber-3">
-          {{ counts.red }}
-        </strong>
+      <div class="gc-score-item">
+        <span class="gc-dot gc-dot--red" aria-hidden="true" />
+        <span>P1</span>
+        <strong class="text-amber-3">{{ counts.red }}</strong>
       </div>
 
-      <div class="text-center gc-score-strip__mid">
-        <span class="gc-dot gc-dot--yellow" />
-        <span>Yellow (AI)</span>
-
-        <strong class="q-ml-xs text-amber-3">
-          {{ counts.yellow }}
-        </strong>
+      <div class="gc-score-item gc-score-strip__mid">
+        <span class="gc-dot gc-dot--yellow" aria-hidden="true" />
+        <span>AI</span>
+        <strong class="text-amber-3">{{ counts.yellow }}</strong>
       </div>
 
-      <div class="text-center">
+      <div class="gc-score-item">
         <span>Moves</span>
-
-        <strong class="q-ml-xs text-amber-3">
-          {{ movesCount }}
-        </strong>
+        <strong class="text-amber-3">{{ movesCount }}</strong>
       </div>
     </div>
   </div>
@@ -151,8 +126,6 @@ withDefaults(
     canUndo: boolean;
     isAiThinking: boolean;
     isMuted: boolean;
-
-    // Bloqueia os controles durante anúncios.
     isGamePaused?: boolean;
   }>(),
   {
@@ -162,7 +135,6 @@ withDefaults(
 
 const emit = defineEmits<{
   'select-mode': [mode: GameMode, difficulty: DifficultyLevel];
-
   'toggle-mute': [];
   undo: [];
   reset: [];
@@ -171,12 +143,76 @@ const emit = defineEmits<{
 
 <style scoped>
 .gc-shell-card {
+  width: min(100%, 520px);
+  margin-inline: auto;
+  padding: clamp(4px, 0.6vh, 8px) clamp(7px, 1vw, 10px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(3px, 0.45vh, 5px);
   background: rgba(11, 18, 32, 0.94);
   border: 1px solid rgba(245, 166, 35, 0.55);
-  border-radius: 16px;
+  border-radius: 12px;
   box-shadow:
-    0 18px 42px rgba(0, 0, 0, 0.7),
+    0 12px 28px rgba(0, 0, 0, 0.65),
     inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  box-sizing: border-box;
+}
+
+.gc-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gc-title-wrap {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.gc-title {
+  font-size: clamp(0.76rem, 1.4vh, 0.94rem);
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gc-status {
+  font-size: clamp(0.6rem, 1.05vh, 0.72rem);
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gc-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.gc-modes-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.gc-mode-btn {
+  min-height: 22px;
+  height: clamp(22px, 3vh, 28px);
+  padding: 0 5px;
+  font-size: clamp(0.6rem, 1.05vh, 0.7rem);
+}
+
+.gc-new-btn {
+  min-height: 22px;
+  height: clamp(22px, 3vh, 28px);
+  padding: 0 8px;
+  font-size: clamp(0.62rem, 1.1vh, 0.72rem);
 }
 
 .gc-pill-btn {
@@ -186,6 +222,7 @@ const emit = defineEmits<{
   color: #e2e8f0;
   font-weight: 600;
   letter-spacing: 0.01em;
+  white-space: nowrap;
   transition:
     transform 0.14s ease,
     box-shadow 0.14s ease,
@@ -202,11 +239,15 @@ const emit = defineEmits<{
   color: #111827 !important;
   border-color: rgba(254, 240, 138, 0.8) !important;
   box-shadow:
-    0 0 14px rgba(245, 158, 11, 0.42),
+    0 0 10px rgba(245, 158, 11, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .gc-icon-btn {
+  width: clamp(22px, 3vh, 28px);
+  height: clamp(22px, 3vh, 28px);
+  min-width: 22px;
+  min-height: 22px;
   border: 1px solid rgba(148, 163, 184, 0.35);
   background: rgba(15, 23, 42, 0.85);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
@@ -214,13 +255,24 @@ const emit = defineEmits<{
 
 .gc-score-strip {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
   background: rgba(9, 15, 27, 0.92);
   border: 1px solid rgba(148, 163, 184, 0.18);
-  border-radius: 10px;
-  padding: 8px 12px;
-  font-size: 0.82rem;
+  border-radius: 8px;
+  padding: 3px 6px;
+  font-size: clamp(0.6rem, 1.05vh, 0.72rem);
+  line-height: 1.1;
+}
+
+.gc-score-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .gc-score-strip__mid {
@@ -229,20 +281,29 @@ const emit = defineEmits<{
 }
 
 .gc-dot {
-  width: 9px;
-  height: 9px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  display: inline-block;
-  margin-right: 6px;
+  flex-shrink: 0;
 }
 
 .gc-dot--red {
   background: radial-gradient(circle at 32% 28%, #ff9e9e 0%, #ef4444 45%, #991b1b 100%);
-  box-shadow: 0 0 8px rgba(239, 68, 68, 0.7);
+  box-shadow: 0 0 6px rgba(239, 68, 68, 0.7);
 }
 
 .gc-dot--yellow {
   background: radial-gradient(circle at 32% 28%, #fef08a 0%, #facc15 48%, #b45309 100%);
-  box-shadow: 0 0 8px rgba(250, 204, 21, 0.7);
+  box-shadow: 0 0 6px rgba(250, 204, 21, 0.7);
+}
+
+@media (max-width: 520px) and (orientation: portrait) {
+  .gc-shell-card {
+    max-width: 96%;
+  }
+
+  .gc-modes-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 </style>

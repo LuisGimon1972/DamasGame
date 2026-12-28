@@ -4,11 +4,32 @@ const MUTE_STORAGE_KEY = 'checkers_master_pro_muted_v1';
 
 type SoundEffect = 'select' | 'move' | 'capture' | 'multiJump' | 'king' | 'win' | 'invalid';
 
-function readMuted(): boolean {
+function getSafeLocalStorage(): Storage | null {
+  if (typeof window === 'undefined') return null;
   try {
-    return window.localStorage.getItem(MUTE_STORAGE_KEY) === '1';
+    return window.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function readMuted(): boolean {
+  const storage = getSafeLocalStorage();
+  if (!storage) return false;
+  try {
+    return storage.getItem(MUTE_STORAGE_KEY) === '1';
   } catch {
     return false;
+  }
+}
+
+function writeMuted(muted: boolean): void {
+  const storage = getSafeLocalStorage();
+  if (!storage) return;
+  try {
+    storage.setItem(MUTE_STORAGE_KEY, muted ? '1' : '0');
+  } catch {
+    // Ignora erros de quota ou modo privado
   }
 }
 
@@ -108,23 +129,42 @@ export function useCheckersAudio() {
     }
   }
 
-  function toggleMute(): void {
-    isMuted.value = !isMuted.value;
-    try {
-      window.localStorage.setItem(MUTE_STORAGE_KEY, isMuted.value ? '1' : '0');
-    } catch {
-      // Ignora erros de storage
+  function setMuted(muted: boolean, persist = true): void {
+    isMuted.value = muted;
+    if (persist) {
+      writeMuted(muted);
     }
 
-    if (!isMuted.value) {
+    if (muted) {
+      if (audioCtx && audioCtx.state === 'running') {
+        void audioCtx.suspend().catch(() => {
+          // Ignora erro ao suspender contexto
+        });
+      }
+    } else {
       ensureContext();
       playTone(600, 0.05, 'triangle', 0.04);
+    }
+  }
+
+  function toggleMute(): void {
+    setMuted(!isMuted.value, true);
+  }
+
+  function dispose(): void {
+    if (audioCtx) {
+      void audioCtx.close().catch(() => {
+        // Ignora erro ao fechar contexto
+      });
+      audioCtx = null;
     }
   }
 
   return {
     isMuted,
     playEffect,
+    setMuted,
     toggleMute,
+    dispose,
   };
 }

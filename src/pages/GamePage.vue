@@ -1,8 +1,12 @@
 <template>
-  <q-page class="checkers-page flex flex-center bg-grey-10">
-    <div class="checkers-shell">
+  <q-page class="checkers-page flex flex-center bg-grey-10 select-none">
+    <div
+      class="checkers-shell"
+      :class="{ 'is-ad-locked': isGameBlocked }"
+      :inert="isGameBlocked || undefined"
+    >
       <CheckersHud
-        class="q-mb-sm"
+        class="checkers-hud shrink-0"
         :mode="game.mode.value"
         :status-message="game.statusMessage.value"
         :counts="game.counts.value"
@@ -17,14 +21,16 @@
         @reset="handleReset"
       />
 
-      <CheckersBoard
-        :board="game.board.value"
-        :selected="game.selected.value"
-        :locked-piece="game.lockedPiece.value"
-        :valid-targets="game.validTargets.value"
-        :disabled="isGameBlocked || game.status.value === 'finished' || game.isAiThinking.value"
-        @cell-click="handleCellClick"
-      />
+      <div class="checkers-board-wrap">
+        <CheckersBoard
+          :board="game.board.value"
+          :selected="game.selected.value"
+          :locked-piece="game.lockedPiece.value"
+          :valid-targets="game.validTargets.value"
+          :disabled="isGameBlocked || game.status.value === 'finished' || game.isAiThinking.value"
+          @cell-click="handleCellClick"
+        />
+      </div>
 
       <CheckersResultModal
         v-model="resultModalOpen"
@@ -58,6 +64,7 @@ const isAdTransitioning = ref(false);
 const isPausedByGamePix = ref(false);
 
 let isUnmounted = false;
+let isStartingGame = false;
 let roundResultRegistered = false;
 let mutedBeforeAd: boolean | null = null;
 
@@ -70,7 +77,6 @@ const gamepix = useGamePix({
     if (isUnmounted) return;
 
     isPausedByGamePix.value = true;
-
     game.pauseGame();
 
     if (mutedBeforeAd === null) {
@@ -89,12 +95,11 @@ const gamepix = useGamePix({
 
     isPausedByGamePix.value = false;
 
-    if (mutedBeforeAd !== null) {
-      if (game.isMuted.value !== mutedBeforeAd) {
-        game.toggleMute();
-      }
+    const targetMuted = mutedBeforeAd;
+    mutedBeforeAd = null;
 
-      mutedBeforeAd = null;
+    if (targetMuted !== null && game.isMuted.value !== targetMuted) {
+      game.toggleMute();
     }
 
     game.resumeGame();
@@ -108,12 +113,26 @@ const isGameBlocked = computed(
     game.isPaused.value ||
     isPausedByGamePix.value ||
     isAdTransitioning.value ||
+    isStartingGame ||
     gamepix.isPausedBySdk.value ||
     gamepix.isAdPlaying.value,
 );
 
+function ensureEnglishDefault(): void {
+  const candidate = game as unknown as {
+    setLocale?: (locale: string) => void;
+    locale?: { value?: string };
+  };
+  if (typeof candidate.setLocale === 'function') {
+    candidate.setLocale('en');
+  } else if (candidate.locale && 'value' in candidate.locale) {
+    candidate.locale.value = 'en';
+  }
+}
+
 onMounted(async () => {
   isUnmounted = false;
+  ensureEnglishDefault();
 
   window.addEventListener('keydown', handleKeyDown);
 
@@ -153,7 +172,6 @@ async function showAdBetweenRounds(): Promise<void> {
 
   try {
     const result = await gamepix.showInterstitial();
-
     console.info('[GamePix] Resultado do anúncio:', result);
   } catch (error) {
     console.error('[GamePix] Erro no anúncio:', error);
@@ -165,24 +183,31 @@ async function showAdBetweenRounds(): Promise<void> {
 async function startNewGame(mode?: GameMode, difficulty?: DifficultyLevel): Promise<void> {
   if (isGameBlocked.value) return;
 
-  const wasFinished = game.status.value === 'finished' || Boolean(game.lastResult.value);
+  isStartingGame = true;
 
-  if (wasFinished) {
-    await showAdBetweenRounds();
+  try {
+    const wasFinished = game.status.value === 'finished' || Boolean(game.lastResult.value);
+
+    if (wasFinished) {
+      await showAdBetweenRounds();
+    }
+
+    if (isUnmounted) return;
+
+    resultModalOpen.value = false;
+    roundResultRegistered = false;
+
+    if (mode !== undefined && difficulty !== undefined) {
+      game.resetGame(mode, difficulty);
+    } else {
+      game.resetGame();
+    }
+
+    ensureEnglishDefault();
+    gamepix.notifyGameStart();
+  } finally {
+    isStartingGame = false;
   }
-
-  if (isUnmounted) return;
-
-  resultModalOpen.value = false;
-  roundResultRegistered = false;
-
-  if (mode !== undefined && difficulty !== undefined) {
-    game.resetGame(mode, difficulty);
-  } else {
-    game.resetGame();
-  }
-
-  gamepix.notifyGameStart();
 }
 
 function handleReset(): void {
@@ -231,45 +256,76 @@ function handleKeyDown(event: KeyboardEvent): void {
 
   if (event.key === 'm' || event.key === 'M') {
     event.preventDefault();
-
     game.toggleMute();
   }
 }
 
 onBeforeUnmount(() => {
   isUnmounted = true;
-
   window.removeEventListener('keydown', handleKeyDown);
-
   gamepix.gameplayStop();
 });
 </script>
 
 <style scoped>
 .checkers-page {
-  min-height: 100dvh;
-  padding: clamp(8px, 1.4vh, 20px) clamp(12px, 2vw, 28px);
+  width: 100%;
+  height: 100%;
+  min-height: 0 !important;
+  max-height: 100%;
+  padding: clamp(4px, 0.9vh, 14px) clamp(6px, 1.4vw, 20px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .checkers-shell {
-  width: min(94vw, 760px);
+  width: min(98vw, 860px);
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  gap: clamp(4px, 0.8vh, 10px);
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
-@media (max-height: 620px) {
+.checkers-shell.is-ad-locked {
+  pointer-events: none;
+  user-select: none;
+}
+
+.checkers-hud {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.checkers-board-wrap {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.checkers-board-wrap :deep(> *) {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+@media (max-height: 500px) {
   .checkers-page {
-    padding: 6px 10px;
+    padding: 4px 6px;
   }
 
   .checkers-shell {
-    width: min(96vw, 640px);
-  }
-}
-
-@media (min-width: 1280px) and (min-height: 740px) {
-  .checkers-shell {
-    width: min(92vw, 860px);
+    gap: 4px;
   }
 }
 </style>

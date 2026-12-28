@@ -31,11 +31,7 @@ import { useCheckersStorage } from './useCheckersStorage';
 export function useCheckersGame() {
   const { stats, recordGameResult, resetStats } = useCheckersStorage();
 
-  const { isMuted, playEffect, toggleMute } = useCheckersAudio();
-
-  // =====================================================
-  // ESTADO ORIGINAL
-  // =====================================================
+  const { isMuted, playEffect, setMuted, toggleMute, dispose: disposeAudio } = useCheckersAudio();
 
   const board = ref<PieceCode[]>(createInitialBoard());
 
@@ -58,10 +54,6 @@ export function useCheckersGame() {
   const movesCount = ref(0);
   const isAiThinking = ref(false);
 
-  // =====================================================
-  // CONTROLE DE PAUSA
-  // =====================================================
-
   const isPaused = ref(false);
 
   let aiTimerId: ReturnType<typeof setTimeout> | null = null;
@@ -71,10 +63,6 @@ export function useCheckersGame() {
 
   let aiTurnPending = false;
   let disposed = false;
-
-  // =====================================================
-  // COMPUTED
-  // =====================================================
 
   const counts = computed(() => countPieces(board.value));
 
@@ -189,7 +177,7 @@ export function useCheckersGame() {
     isPaused.value = false;
 
     if (aiTurnPending && mode.value !== 'pvp' && turn.value === 2 && status.value !== 'finished') {
-      startAiTimer(aiRemainingMs);
+      startAiTimer(Math.max(60, aiRemainingMs));
     }
 
     console.info('[Checkers] Jogo retomado.');
@@ -367,10 +355,6 @@ export function useCheckersGame() {
       playEffect('move');
     }
 
-    // =================================================
-    // CAPTURAS MÚLTIPLAS
-    // =================================================
-
     if (res.multiJump) {
       lockedPiece.value = { ...to };
       selected.value = { ...to };
@@ -436,10 +420,6 @@ export function useCheckersGame() {
     }
   }
 
-  // =====================================================
-  // CLIQUE NO TABULEIRO
-  // =====================================================
-
   function handleSquareClick(x: number, y: number): void {
     if (disposed || isPaused.value || status.value === 'finished' || isAiThinking.value) {
       return;
@@ -494,18 +474,11 @@ export function useCheckersGame() {
     }
   }
 
-  // =====================================================
-  // LIMPEZA
-  // =====================================================
-
   onBeforeUnmount(() => {
     disposed = true;
     clearAiTimer();
+    disposeAudio();
   });
-
-  // =====================================================
-  // RETORNO
-  // =====================================================
 
   return {
     board,
@@ -534,6 +507,7 @@ export function useCheckersGame() {
 
     resetGame,
     resetStats,
+    setMuted,
     toggleMute,
     undoMove,
     handleSquareClick,

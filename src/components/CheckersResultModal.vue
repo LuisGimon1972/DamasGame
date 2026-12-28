@@ -40,9 +40,10 @@
         <div class="gc-stat-row">
           <span class="text-grey-4">Remaining discs</span>
           <strong>
-            <span class="gc-dot gc-dot--red" />Red {{ result?.counts.red ?? 0 }}
-            <span class="q-mx-xs text-grey-5">·</span>
-            <span class="gc-dot gc-dot--yellow" />Yellow {{ result?.counts.yellow ?? 0 }}
+            <span class="gc-dot gc-dot--red" aria-hidden="true" />Red {{ result?.counts.red ?? 0 }}
+            <span class="q-mx-xs text-grey-5" aria-hidden="true">·</span>
+            <span class="gc-dot gc-dot--yellow" aria-hidden="true" />Yellow
+            {{ result?.counts.yellow ?? 0 }}
           </strong>
         </div>
         <div class="gc-stat-row">
@@ -91,6 +92,7 @@ const isRedWinner = computed(() => props.result?.winner === 1);
 
 const confettiCanvas = ref<HTMLCanvasElement | null>(null);
 let rafId: number | null = null;
+let confettiRunId = 0;
 
 interface ConfettiParticle {
   x: number;
@@ -106,6 +108,7 @@ interface ConfettiParticle {
 const CONFETTI_COLORS = ['#fde047', '#ef4444', '#38bdf8', '#4ade80', '#f472b6', '#ffffff'];
 
 function stopConfetti(): void {
+  confettiRunId += 1;
   if (rafId !== null) {
     window.cancelAnimationFrame(rafId);
     rafId = null;
@@ -119,10 +122,14 @@ function stopConfetti(): void {
 
 async function startConfetti(): Promise<void> {
   stopConfetti();
+  const runId = confettiRunId;
+
   if (typeof window === 'undefined') return;
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
 
   await nextTick();
+  if (runId !== confettiRunId) return;
+
   const canvas = confettiCanvas.value;
   if (!canvas) return;
 
@@ -152,6 +159,8 @@ async function startConfetti(): Promise<void> {
   const durationMs = 2600;
 
   const tick = (now: number) => {
+    if (runId !== confettiRunId) return;
+
     const elapsed = now - startTime;
     ctx.clearRect(0, 0, width, height);
 
@@ -199,12 +208,10 @@ watch(
 );
 
 function handleUpdateModelValue(value: boolean): void {
-  if (!value) stopConfetti();
   emit('update:modelValue', value);
 }
 
 function handleClose(): void {
-  stopConfetti();
   emit('update:modelValue', false);
 }
 
@@ -217,144 +224,3 @@ onBeforeUnmount(() => {
   stopConfetti();
 });
 </script>
-
-<style scoped>
-.gc-modal-card {
-  position: relative;
-  overflow: hidden;
-  width: min(94vw, 600px);
-  min-width: min(90vw, 380px);
-  max-width: 640px;
-  background: radial-gradient(circle at 50% 0%, #1d325a 0%, #0b1220 72%);
-  border: 1px solid rgba(245, 166, 35, 0.65);
-  border-radius: 22px;
-  box-shadow:
-    0 24px 56px rgba(0, 0, 0, 0.85),
-    0 0 28px rgba(245, 158, 11, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  animation: gc-modal-pop 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.15);
-}
-
-@keyframes gc-modal-pop {
-  from {
-    transform: scale(0.92);
-    opacity: 0;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-.gc-confetti-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 10;
-}
-
-.gc-modal-eyebrow {
-  font-size: clamp(0.78rem, 1vw, 0.92rem);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: #fbbf24;
-}
-
-.gc-modal-title {
-  font-size: clamp(1.65rem, 2.8vw, 2.25rem);
-  line-height: 1.12;
-  letter-spacing: 0.01em;
-}
-
-.gc-trophy-badge {
-  width: 68px;
-  height: 68px;
-  border-radius: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  flex-shrink: 0;
-}
-
-.gc-trophy-badge--red {
-  background: radial-gradient(
-    circle at 30% 25%,
-    rgba(239, 68, 68, 0.55) 0%,
-    rgba(127, 29, 29, 0.9) 100%
-  );
-  box-shadow: 0 0 20px rgba(239, 68, 68, 0.45);
-}
-
-.gc-trophy-badge--yellow {
-  background: radial-gradient(
-    circle at 30% 25%,
-    rgba(250, 204, 21, 0.55) 0%,
-    rgba(180, 83, 9, 0.9) 100%
-  );
-  box-shadow: 0 0 20px rgba(250, 204, 21, 0.45);
-}
-
-.gc-divider {
-  background: rgba(148, 163, 184, 0.18);
-}
-
-.gc-stat-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 13px 18px;
-  font-size: clamp(0.98rem, 1.25vw, 1.15rem);
-  border-radius: 14px;
-  background: rgba(9, 15, 27, 0.88);
-  border: 1px solid rgba(148, 163, 184, 0.16);
-}
-
-.gc-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  display: inline-block;
-  margin-right: 5px;
-  vertical-align: middle;
-}
-
-.gc-dot--red {
-  background: radial-gradient(circle at 32% 28%, #ff9e9e 0%, #ef4444 45%, #991b1b 100%);
-  box-shadow: 0 0 7px rgba(239, 68, 68, 0.7);
-}
-
-.gc-dot--yellow {
-  background: radial-gradient(circle at 32% 28%, #fef08a 0%, #facc15 48%, #b45309 100%);
-  box-shadow: 0 0 7px rgba(250, 204, 21, 0.7);
-}
-
-.gc-pill-btn {
-  border-radius: 999px !important;
-  border: 1px solid rgba(120, 152, 204, 0.28);
-  background: rgba(19, 29, 49, 0.92);
-  color: #e2e8f0;
-  font-weight: 600;
-  transition:
-    transform 0.14s ease,
-    box-shadow 0.14s ease,
-    border-color 0.14s ease;
-}
-
-.gc-pill-btn:hover {
-  transform: translateY(-1px);
-  border-color: rgba(251, 191, 36, 0.55);
-}
-
-.gc-pill-btn--active {
-  background: linear-gradient(180deg, #ffc93c 0%, #f59e0b 65%, #d97706 100%) !important;
-  color: #111827 !important;
-  border-color: rgba(254, 240, 138, 0.85) !important;
-  box-shadow:
-    0 0 14px rgba(245, 158, 11, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45);
-}
-</style>

@@ -6,6 +6,15 @@ type LegacyStorageRecord = Partial<CheckersStorageRecord> & {
   blackWins?: number;
 };
 
+function getSafeLocalStorage(): Storage | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function toSafeCount(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0
     ? Math.floor(value)
@@ -13,12 +22,15 @@ function toSafeCount(value: unknown, fallback: number): number {
 }
 
 function readStorage(): CheckersStorageRecord {
+  const storage = getSafeLocalStorage();
+  if (!storage) return { ...DEFAULT_CHECKERS_STATS };
+
   try {
-    const raw = window.localStorage.getItem(CHECKERS_STORAGE_KEY);
+    const raw = storage.getItem(CHECKERS_STORAGE_KEY);
     if (!raw) return { ...DEFAULT_CHECKERS_STATS };
 
     const parsed = JSON.parse(raw) as LegacyStorageRecord;
-    if (!parsed || typeof parsed !== 'object') {
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return { ...DEFAULT_CHECKERS_STATS };
     }
 
@@ -36,8 +48,11 @@ function readStorage(): CheckersStorageRecord {
 }
 
 function writeStorage(record: CheckersStorageRecord): void {
+  const storage = getSafeLocalStorage();
+  if (!storage) return;
+
   try {
-    window.localStorage.setItem(CHECKERS_STORAGE_KEY, JSON.stringify(record));
+    storage.setItem(CHECKERS_STORAGE_KEY, JSON.stringify(record));
   } catch {
     // Ignore storage quota or privacy-mode errors
   }
@@ -49,6 +64,8 @@ export function useCheckersStorage() {
   function recordGameResult(winner: PlayerSide, mode: GameMode): void {
     const isRedWin = winner === 1;
     const isYellowWin = winner === 2;
+    if (!isRedWin && !isYellowWin) return;
+
     const isPcWin = isYellowWin && mode !== 'pvp';
 
     const next: CheckersStorageRecord = {
